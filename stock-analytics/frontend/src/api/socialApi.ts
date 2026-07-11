@@ -121,13 +121,6 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return handleResponse<T>(resp);
 }
 
-async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const resp = await fetchWithTimeout(API_BASE + path, FETCH_TIMEOUT);
-  // need fetch POST... wait, the generic helpers need to support POST too
-
-  return handleResponse<T>(resp);
-}
-
 /* ── Generic request helpers ── */
 
 async function get<T>(path: string): Promise<T> {
