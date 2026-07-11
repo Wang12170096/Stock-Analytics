@@ -869,6 +869,8 @@
   margin: 0 auto;
 }
 
+/* ═══════════ CORRECTED SECOND OVERRIDE BELOW ═══════════ */
+
 /* ── Quick Stock Picks ── */
 .stock-picks {
   display: flex;
