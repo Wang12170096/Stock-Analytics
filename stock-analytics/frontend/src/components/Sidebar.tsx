@@ -6,6 +6,7 @@ interface Props {
 const NAV_ITEMS = [
   { id: "chart", label: "图表分析", icon: "chart" },
   { id: "search", label: "搜索", icon: "search" },
+  { id: "tools", label: "工具箱", icon: "tools" },
   { id: "forum", label: "论坛", icon: "forum" },
   { id: "profile", label: "个人中心", icon: "profile" },
 ];
@@ -36,6 +37,12 @@ function Icon({ name }: { name: string }) {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
+        </svg>
+      );
+    case "tools":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
         </svg>
       );
     default:

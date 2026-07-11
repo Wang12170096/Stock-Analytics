@@ -1697,3 +1697,224 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+/* ═══════════════════════════════════════
+   TOOLBOX
+   ═══════════════════════════════════════ */
+
+.toolbox-view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.toolbox-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  width: fit-content;
+}
+
+.toolbox-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+
+.toolbox-tab:hover {
+  color: var(--text-primary);
+}
+
+.toolbox-tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.toolbox-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Portfolio Cards ── */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.portfolio-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.portfolio-symbol {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.portfolio-price {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.portfolio-change {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.portfolio-change.up { color: var(--green); }
+.portfolio-change.down { color: var(--red); }
+
+.portfolio-limit {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  width: fit-content;
+  margin-top: 2px;
+}
+
+.portfolio-limit.up {
+  color: var(--red);
+  background: var(--red-bg);
+}
+
+.portfolio-limit.down {
+  color: var(--green);
+  background: var(--green-bg);
+}
+
+/* ── Notes ── */
+.notes-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notes-add-row {
+  display: flex;
+  gap: 10px;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notes-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.notes-group-header {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+
+.notes-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.notes-item:hover {
+  border-color: var(--red);
+}
+
+.notes-item-content {
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.notes-item-date {
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notes-item-del {
+  color: var(--red);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.notes-item:hover .notes-item-del {
+  opacity: 1;
+}
+
+/* ── Calculator ── */
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 700px) {
+  .calc-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.calc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.calc-table th,
+.calc-table td {
+  padding: 10px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+.calc-table th {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 12px;
+  background: var(--bg-hover);
+}
+
+.calc-table td:first-child {
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-primary);
+}

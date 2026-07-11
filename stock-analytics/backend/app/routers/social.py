@@ -1,18 +1,22 @@
 """Forum, watchlist, trade journal, and user profile router."""
 import logging
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date, datetime, timedelta
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
+import numpy as np
 
 from app.database import get_db
-from app.models.social import ForumPost, ForumComment, WatchlistItem, TradeRecord, UserProfile
+from app.models.social import ForumPost, ForumComment, WatchlistItem, TradeRecord, UserProfile, StockNote
 from app.schemas.social import (
     PostCreate, PostResponse, PostDetailResponse,
     CommentCreate, CommentResponse,
     WatchlistAdd, WatchlistItemResponse,
     TradeCreate, TradeRecordResponse,
     UserProfileUpdate, UserProfileResponse,
+    NoteCreate, NoteResponse,
+    BatchQuoteResponse, QuoteItem,
 )
 
 router = APIRouter(tags=["social"])
@@ -202,3 +206,36 @@ async def update_profile(body: UserProfileUpdate, db: AsyncSession = Depends(get
     await db.commit()
     await db.refresh(profile)
     return UserProfileResponse.model_validate(profile)
+
+
+# ━━━━━━━━━━━━━━━━  Stock Notes  ━━━━━━━━━━━━━━━━
+
+@router.get("/api/notes", response_model=list[NoteResponse])
+async def list_notes(symbol: Optional[str] = None, db: AsyncSession = Depends(get_db)):
+    q = select(StockNote)
+    if symbol:
+        q = q.where(StockNote.symbol == symbol.upper().strip())
+    q = q.order_by(StockNote.updated_at.desc())
+    result = await db.execute(q)
+    return [NoteResponse.model_validate(n) for n in result.scalars().all()]
+
+
+@router.post("/api/notes", response_model=NoteResponse, status_code=201)
+async def create_note(body: NoteCreate, db: AsyncSession = Depends(get_db)):
+    note = StockNote(symbol=body.symbol.upper().strip(), content=body.content)
+    db.add(note)
+    await db.commit()
+    await db.refresh(note)
+    return NoteResponse.model_validate(note)
+
+
+@router.delete("/api/notes/{note_id}", status_code=204)
+async def delete_note(note_id: int, db: AsyncSession = Depends(get_db)):
+    note = await db.get(StockNote, note_id)
+    if not note:
+        raise HTTPException(404, detail="笔记不存在")
+    await db.delete(note)
+    await db.commit()
+
+
+# ━━━━━━━━━━━━━━━━  Batch Quote (moved to stocks.py)  ━━━━━━━━━━━━━━━━

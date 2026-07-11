@@ -57,3 +57,13 @@ class UserProfile(Base):
     avatar_emoji = Column(String(10), nullable=False, default="📈")
     bio = Column(String(500), nullable=True, default="")
     updated_at = Column(DateTime, nullable=False, default=func.now())
+
+
+class StockNote(Base):
+    __tablename__ = "stock_notes"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    symbol = Column(String(10), nullable=False, index=True)
+    content = Column(String(500), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=func.now())
+    updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())

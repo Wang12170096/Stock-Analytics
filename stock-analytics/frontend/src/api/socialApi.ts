@@ -80,6 +80,21 @@ export interface UpdateProfilePayload {
   bio: string;
 }
 
+/* ── Notes ── */
+
+export interface NoteItem {
+  id: number;
+  symbol: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateNotePayload {
+  symbol: string;
+  content: string;
+}
+
 /* ── Helpers ── */
 
 async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT): Promise<Response> {
@@ -201,4 +216,18 @@ export function getProfile(): Promise<UserProfile> {
 
 export function updateProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
   return apiPut("/profile", payload);
+}
+
+/* ── Notes API ── */
+
+export function getNotes(): Promise<NoteItem[]> {
+  return get("/notes");
+}
+
+export function createNote(payload: CreateNotePayload): Promise<NoteItem> {
+  return apiPost("/notes", payload);
+}
+
+export function deleteNote(id: number): Promise<void> {
+  return apiDelete(`/notes/${id}`);
 }

@@ -103,3 +103,34 @@ class UserProfileResponse(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+# ── Notes ──
+
+class NoteCreate(BaseModel):
+    symbol: str
+    content: str
+
+
+class NoteResponse(BaseModel):
+    id: int
+    symbol: str
+    content: str
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── Batch quote ──
+
+class QuoteItem(BaseModel):
+    symbol: str
+    close: float
+    change: float
+    change_pct: float
+    limit_warn: Optional[str] = None  # "涨停" / "跌停" / "接近涨停" / "接近跌停" / None
+
+
+class BatchQuoteResponse(BaseModel):
+    stocks: list[QuoteItem]

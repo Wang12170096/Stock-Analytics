@@ -4,9 +4,9 @@ import ChartView from "./components/ChartView";
 import SearchView from "./components/SearchView";
 import ForumView from "./components/forum/ForumView";
 import ProfileView from "./components/profile/ProfileView";
-import "./app.css";
+import ToolboxView from "./components/tools/ToolboxView";
 
-type ActiveView = "chart" | "search" | "forum" | "profile";
+type ActiveView = "chart" | "search" | "tools" | "forum" | "profile";
 
 export default function App() {
   const [activeView, setActiveView] = useState<ActiveView>("chart");
@@ -30,6 +30,7 @@ export default function App() {
         <main className="app-main">
           {activeView === "chart" && <ChartView key={pendingSymbol} initialSymbol={pendingSymbol} />}
           {activeView === "search" && <SearchView onSelect={handleSearchSelect} />}
+          {activeView === "tools" && <ToolboxView />}
           {activeView === "forum" && <ForumView />}
           {activeView === "profile" && <ProfileView />}
         </main>

@@ -29,6 +29,53 @@ async def search_stocks(q: str = Query(..., min_length=1)):
     return {"results": await search_symbols(q)}
 
 
+@router.get("/batch")
+async def batch_quotes(symbols: str = Query(...), db: AsyncSession = Depends(get_db)):
+    """Get latest prices + change for multiple symbols at once."""
+    from app.schemas.social import BatchQuoteResponse, QuoteItem
+
+    sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    items = []
+    for sym in sym_list:
+        result = await db.execute(
+            select(StockDailyPrice.close, StockDailyPrice.trading_date)
+            .where(StockDailyPrice.symbol == sym)
+            .order_by(StockDailyPrice.trading_date.desc())
+            .limit(2)
+        )
+        rows = result.all()
+        if len(rows) < 1:
+            items.append(QuoteItem(symbol=sym, close=0, change=0, change_pct=0, limit_warn=None))
+            continue
+        latest_close = float(rows[0][0])
+        prev_close = float(rows[1][0]) if len(rows) > 1 else latest_close
+        change = latest_close - prev_close
+        change_pct = round(change / prev_close * 100, 2) if prev_close != 0 else 0
+
+        limit_warn = None
+        pct = abs(change_pct)
+        is_star = sym.startswith("688")
+        is_gem = sym.startswith("300")
+        limit_threshold = 20 if (is_star or is_gem) else 10
+        near_threshold = limit_threshold * 0.8
+        if len(rows) >= 2:
+            if change_pct >= limit_threshold:
+                limit_warn = "涨停"
+            elif change_pct <= -limit_threshold:
+                limit_warn = "跌停"
+            elif change_pct >= near_threshold:
+                limit_warn = "接近涨停"
+            elif change_pct <= -near_threshold:
+                limit_warn = "接近跌停"
+
+        items.append(QuoteItem(
+            symbol=sym, close=round(latest_close, 2),
+            change=round(change, 2), change_pct=change_pct,
+            limit_warn=limit_warn,
+        ))
+    return BatchQuoteResponse(stocks=items)
+
+
 @router.get("/{symbol}")
 async def get_stock_detail(
     symbol: str,
