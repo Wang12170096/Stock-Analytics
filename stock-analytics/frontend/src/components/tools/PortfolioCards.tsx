@@ -23,7 +23,7 @@ export default function PortfolioCards() {
       if (wl.length === 0) { setLoading(false); return; }
 
       const syms = wl.map((i) => i.symbol).join(",");
-      const resp = await fetch(`/api/stocks/batch?symbols=${syms}`);
+      const resp = await fetch(`/api/stocks/batch?symbols=${encodeURIComponent(syms)}`);
       const data = await resp.json();
       setQuotes(data.stocks || []);
     } catch {
