@@ -1,0 +1,9 @@
+.npm-cache/
+start-frontend.bat
+stock_data.db
+stock-analytics/backend/venv/
+stock-analytics/frontend/node_modules/
+stock-analytics/frontend/dist/
+__pycache__/
+*.pyc
+stock-analytics/backend/stock_data.db
