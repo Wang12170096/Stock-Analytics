@@ -12,7 +12,7 @@ import { useState, useCallback, useEffect } from "react";
 
 const DEFAULT_SYMBOL = "600519";
 
-export default function ChartView() {
+export default function ChartView({ initialSymbol }: { initialSymbol?: string | null }) {
   const [dateRange, setDateRange] = useState<{ start: string; end: string }>(
     () => {
       const end = new Date();
@@ -35,8 +35,9 @@ export default function ChartView() {
   }, []);
 
   useEffect(() => {
-    fetchData(DEFAULT_SYMBOL, dateRange.start, dateRange.end);
-  }, []);
+    const sym = initialSymbol || DEFAULT_SYMBOL;
+    fetchData(sym, dateRange.start, dateRange.end);
+  }, [initialSymbol]);
 
   const handleSearchSelect = useCallback(
     (sym: string) => {
