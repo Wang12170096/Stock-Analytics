@@ -5,6 +5,7 @@ import SearchView from "./components/SearchView";
 import ForumView from "./components/forum/ForumView";
 import ProfileView from "./components/profile/ProfileView";
 import ToolboxView from "./components/tools/ToolboxView";
+import "./app.css";
 
 type ActiveView = "chart" | "search" | "tools" | "forum" | "profile";
 
