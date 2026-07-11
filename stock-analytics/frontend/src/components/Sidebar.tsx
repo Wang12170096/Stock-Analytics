@@ -1,0 +1,66 @@
+interface Props {
+  activeView: string;
+  onNavigate: (view: string) => void;
+}
+
+const NAV_ITEMS = [
+  { id: "chart", label: "图表分析", icon: "chart" },
+  { id: "forum", label: "论坛", icon: "forum" },
+  { id: "profile", label: "个人中心", icon: "profile" },
+];
+
+function Icon({ name }: { name: string }) {
+  switch (name) {
+    case "chart":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+      );
+    case "forum":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        </svg>
+      );
+    case "profile":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+          <circle cx="12" cy="7" r="4" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
+
+export default function Sidebar({ activeView, onNavigate }: Props) {
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-brand">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        <span>Stock Analytics</span>
+      </div>
+
+      <nav className="sidebar-nav">
+        {NAV_ITEMS.map((item) => (
+          <button
+            key={item.id}
+            className={"sidebar-item" + (activeView === item.id ? " active" : "")}
+            onClick={() => onNavigate(item.id)}
+          >
+            <Icon name={item.icon} />
+            <span className="sidebar-label">{item.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="sidebar-footer">
+        <span className="sidebar-footer-text">数据来源: 东方财富</span>
+      </div>
+    </aside>
+  );
+}
