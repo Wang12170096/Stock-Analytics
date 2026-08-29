@@ -1,8 +1,9 @@
-﻿import logging
+import asyncio
+import logging
 from datetime import date
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -14,6 +15,7 @@ from app.schemas.stock import (
 from app.fetcher import fetch_stock_data, search_symbols, POPULAR_STOCKS
 from app.indicators.technical import compute_and_store_indicators
 from app.predictor.forecast import predict_price
+from app.research import build_research_report
 
 router = APIRouter(prefix="/api/stocks", tags=["stocks"])
 logger = logging.getLogger(__name__)
@@ -31,24 +33,39 @@ async def search_stocks(q: str = Query(..., min_length=1)):
 
 @router.get("/batch")
 async def batch_quotes(symbols: str = Query(...), db: AsyncSession = Depends(get_db)):
-    """Get latest prices + change for multiple symbols at once."""
+    """Get latest prices + change for multiple symbols at once (single query)."""
     from app.schemas.social import BatchQuoteResponse, QuoteItem
 
     sym_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
+    if not sym_list:
+        raise HTTPException(400, detail="symbols 不能为空")
+
+    # One query: latest 2 trading days per symbol via window function
+    rn = func.row_number().over(
+        partition_by=StockDailyPrice.symbol,
+        order_by=StockDailyPrice.trading_date.desc(),
+    ).label("rn")
+    subq = select(
+        StockDailyPrice.symbol, StockDailyPrice.close, StockDailyPrice.trading_date, rn
+    ).where(StockDailyPrice.symbol.in_(sym_list)).subquery()
+    rows = (await db.execute(
+        select(subq.c.symbol, subq.c.close, subq.c.trading_date)
+        .where(subq.c.rn <= 2)
+        .order_by(subq.c.symbol, subq.c.trading_date.desc())
+    )).all()
+
+    by_symbol: dict = {}
+    for sym, close, tdate in rows:
+        by_symbol.setdefault(sym, []).append((close, tdate))
+
     items = []
     for sym in sym_list:
-        result = await db.execute(
-            select(StockDailyPrice.close, StockDailyPrice.trading_date)
-            .where(StockDailyPrice.symbol == sym)
-            .order_by(StockDailyPrice.trading_date.desc())
-            .limit(2)
-        )
-        rows = result.all()
-        if len(rows) < 1:
+        recs = by_symbol.get(sym, [])
+        if not recs:
             items.append(QuoteItem(symbol=sym, close=0, change=0, change_pct=0, limit_warn=None))
             continue
-        latest_close = float(rows[0][0])
-        prev_close = float(rows[1][0]) if len(rows) > 1 else latest_close
+        latest_close = float(recs[0][0])
+        prev_close = float(recs[1][0]) if len(recs) > 1 else latest_close
         change = latest_close - prev_close
         change_pct = round(change / prev_close * 100, 2) if prev_close != 0 else 0
 
@@ -58,7 +75,7 @@ async def batch_quotes(symbols: str = Query(...), db: AsyncSession = Depends(get
         is_gem = sym.startswith("300")
         limit_threshold = 20 if (is_star or is_gem) else 10
         near_threshold = limit_threshold * 0.8
-        if len(rows) >= 2:
+        if len(recs) >= 2:
             if change_pct >= limit_threshold:
                 limit_warn = "涨停"
             elif change_pct <= -limit_threshold:
@@ -122,6 +139,23 @@ async def get_stock_detail(
         indicators=[IndicatorResponse.model_validate(i) for i in ind],
         prediction=[PredictionResponse.model_validate(p) for p in pr] if pr else None,
     )
+
+
+@router.get("/{symbol}/research")
+async def get_research(symbol: str, db: AsyncSession = Depends(get_db)):
+    """Multi-dimension research report (technical/market/capital/valuation/emotion/macro/news)."""
+    symbol = symbol.upper().strip()
+    # Make sure we have price data for this symbol before researching
+    has = (await db.execute(
+        select(StockDailyPrice.id).where(StockDailyPrice.symbol == symbol).limit(1)
+    )).scalar_one_or_none()
+    if has is None:
+        try:
+            await asyncio.wait_for(fetch_stock_data(symbol, db), timeout=60)
+        except Exception as e:
+            logger.warning(f"Live fetch failed for {symbol}: {e}")
+    report = await build_research_report(symbol, db)
+    return report
 
 
 @router.get("/{symbol}/predict")

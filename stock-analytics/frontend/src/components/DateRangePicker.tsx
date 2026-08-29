@@ -14,6 +14,8 @@ const PRESETS = [
 
 export default function DateRangePicker({ onRangeChange }: Props) {
   const [activePreset, setActivePreset] = useState(1) // default 3 months
+  const [customStart, setCustomStart] = useState('')
+  const [customEnd, setCustomEnd] = useState('')
 
   const applyPreset = (days: number, idx: number) => {
     setActivePreset(idx)
@@ -27,27 +29,54 @@ export default function DateRangePicker({ onRangeChange }: Props) {
     )
   }
 
+  const applyCustom = () => {
+    if (!customStart || !customEnd) return
+    if (customStart > customEnd) {
+      alert('开始日期不能晚于结束日期')
+      return
+    }
+    setActivePreset(-1)
+    onRangeChange(customStart, customEnd)
+  }
+
   return (
-    <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-      {PRESETS.map((p, i) => (
+    <div className="date-range-picker">
+      <div className="drp-presets">
+        {PRESETS.map((p, i) => (
+          <button
+            key={p.label}
+            className={"drp-preset-btn" + (i === activePreset ? " active" : "")}
+            onClick={() => applyPreset(p.days, i)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="drp-custom">
+        <input
+          type="date"
+          className="drp-input"
+          aria-label="开始日期"
+          value={customStart}
+          onChange={(e) => setCustomStart(e.target.value)}
+        />
+        <span className="drp-sep">至</span>
+        <input
+          type="date"
+          className="drp-input"
+          aria-label="结束日期"
+          value={customEnd}
+          onChange={(e) => setCustomEnd(e.target.value)}
+        />
         <button
-          key={p.label}
-          onClick={() => applyPreset(p.days, i)}
-          style={{
-            padding: '6px 12px',
-            borderRadius: 6,
-            border: `1px solid ${i === activePreset ? 'var(--accent)' : 'var(--border)'}`,
-            background: i === activePreset ? 'rgba(79, 195, 247, 0.12)' : 'transparent',
-            color: i === activePreset ? 'var(--accent)' : 'var(--text-secondary)',
-            cursor: 'pointer',
-            fontSize: 13,
-            fontWeight: i === activePreset ? 600 : 400,
-            transition: 'all 0.15s',
-          }}
+          className="drp-apply"
+          onClick={applyCustom}
+          disabled={!customStart || !customEnd}
+          title="按所选日期范围刷新"
         >
-          {p.label}
+          应用
         </button>
-      ))}
+      </div>
     </div>
   )
 }

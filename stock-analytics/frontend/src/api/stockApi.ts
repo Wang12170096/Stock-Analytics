@@ -1,4 +1,4 @@
-﻿const API_BASE = "/api";
+const API_BASE = "/api";
 const FETCH_TIMEOUT = 15000;
 
 export interface StockPrice { symbol: string; trading_date: string; open: number; high: number; low: number; close: number; volume: number; }
@@ -13,6 +13,47 @@ export interface AnalysisData {
   latest_close: number; price_change: number; price_change_pct: number;
   period_high: number; period_low: number; avg_volume: number; daily_volatility_pct: number;
   signals: { rsi_value: number | null; rsi_signal: string; macd_signal: string; ma5_direction: string; ma20_direction: string; ma5_ma20_relation: string; };
+}
+
+export interface ResearchDataPoint { label: string; value: string }
+export interface ResearchDimension {
+  key: string; name: string; icon: string; weight: number;
+  available: boolean; score?: number; level?: string;
+  data_points?: ResearchDataPoint[]; reasoning?: string; reason?: string;
+}
+export interface ResearchReport {
+  symbol: string;
+  generated_at: string;
+  composite_score: number;
+  conclusion: { label: string; icon: string; hint: string };
+  confidence: { level: string; coverage_pct: number; available: string };
+  summary: string;
+  fundamentals?: {
+    latest_close?: number;
+    circulating_mktcap_yi?: number;
+    pe_ttm?: number;
+    pb?: number;
+  };
+  dimensions: ResearchDimension[];
+  unavailable: { name: string; reason: string }[];
+  methodology: string;
+  disclaimer: string;
+}
+
+export interface MarketSnapshotRow {
+  symbol: string; name: string; price: number | null;
+  change_pct: number | null; volume: number | null; amount: number | null;
+}
+export interface MarketOverview {
+  total: number;
+  as_of: string;
+  source?: string;
+  note?: string;
+  summary: { up: number; down: number; flat: number; limit_up: number; limit_down: number; up_ratio_pct: number };
+  gainers: MarketSnapshotRow[];
+  losers: MarketSnapshotRow[];
+  active: MarketSnapshotRow[];
+  amount_rank: MarketSnapshotRow[];
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = FETCH_TIMEOUT): Promise<Response> {
@@ -39,8 +80,18 @@ export async function getPopularStocks(): Promise<PopularStock[]> {
   const resp = await fetchWithTimeout(API_BASE + "/stocks/popular", 5000);
   return (await handleResponse<{ stocks: PopularStock[] }>(resp)).stocks;
 }
+
+export interface QuoteItem {
+  symbol: string; close: number; change: number;
+  change_pct: number; limit_warn: string | null;
+}
+export async function getBatchQuotes(symbols: string[]): Promise<QuoteItem[]> {
+  if (!symbols.length) return [];
+  const resp = await fetchWithTimeout(API_BASE + "/stocks/batch?symbols=" + encodeURIComponent(symbols.join(",")), 10000);
+  return (await handleResponse<{ stocks: QuoteItem[] }>(resp)).stocks;
+}
 export async function searchStocks(query: string): Promise<SearchResult[]> {
-  const resp = await fetchWithTimeout(API_BASE + "/stocks/search?q=" + encodeURIComponent(query), 5000);
+  const resp = await fetchWithTimeout(API_BASE + "/stocks/search?q=" + encodeURIComponent(query), 45000);
   return (await handleResponse<{ results: SearchResult[] }>(resp)).results;
 }
 export async function getStockDetail(symbol: string, startDate?: string, endDate?: string): Promise<StockDetail> {
@@ -58,4 +109,12 @@ export async function getPrediction(symbol: string, days = 5): Promise<PredictRe
 export async function getAnalysis(symbol: string): Promise<AnalysisData> {
   const resp = await fetchWithTimeout(API_BASE + "/stocks/" + symbol + "/analysis", FETCH_TIMEOUT);
   return handleResponse<AnalysisData>(resp);
+}
+export async function getResearch(symbol: string): Promise<ResearchReport> {
+  const resp = await fetchWithTimeout(API_BASE + "/stocks/" + symbol + "/research", 90000);
+  return handleResponse<ResearchReport>(resp);
+}
+export async function getMarketOverview(limit = 20): Promise<MarketOverview> {
+  const resp = await fetchWithTimeout(API_BASE + "/market/overview?limit=" + limit, 90000);
+  return handleResponse<MarketOverview>(resp);
 }

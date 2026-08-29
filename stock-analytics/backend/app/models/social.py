@@ -67,3 +67,16 @@ class StockNote(Base):
     content = Column(String(500), nullable=False)
     created_at = Column(DateTime, nullable=False, default=func.now())
     updated_at = Column(DateTime, nullable=False, default=func.now(), onupdate=func.now())
+
+
+class SyncLog(Base):
+    """Record of each automatic daily data-sync run."""
+    __tablename__ = "sync_logs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_at = Column(DateTime, nullable=False, default=func.now())
+    status = Column(String(20), nullable=False, default="ok")  # ok / partial / error
+    symbols = Column(Integer, nullable=False, default=0)
+    rows_added = Column(Integer, nullable=False, default=0)
+    duration_s = Column(Float, nullable=False, default=0)
+    message = Column(String(500), nullable=True)

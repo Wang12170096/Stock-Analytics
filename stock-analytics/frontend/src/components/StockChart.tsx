@@ -1,9 +1,9 @@
-﻿import { useEffect, useRef, useMemo, useCallback, useState } from "react";
+import { useEffect, useRef, useMemo, useCallback, useState } from "react";
 import { createChart, ColorType, LineStyle, LineWidth } from "lightweight-charts";
 import type { IChartApi, ISeriesApi, CandlestickData, LineData, HistogramData } from "lightweight-charts";
-import type { StockPrice, Indicator, Prediction } from "../api/stockApi";
+import type { StockPrice, Indicator } from "../api/stockApi";
 
-interface Props { prices: StockPrice[]; indicators: Indicator[]; predictions: Prediction[] | null; }
+interface Props { prices: StockPrice[]; indicators: Indicator[]; }
 
 function toCandle(p: StockPrice): CandlestickData {
   return { time: p.trading_date as any, open: p.open, high: p.high, low: p.low, close: p.close };
@@ -17,7 +17,7 @@ function std(arr: number[]): number {
   return Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / (arr.length - 1));
 }
 
-export default function StockChart({ prices, indicators, predictions }: Props) {
+export default function StockChart({ prices, indicators }: Props) {
   const mainEl = useRef<HTMLDivElement>(null);
   const macdEl = useRef<HTMLDivElement>(null);
   const rsiEl = useRef<HTMLDivElement>(null);
@@ -30,7 +30,6 @@ export default function StockChart({ prices, indicators, predictions }: Props) {
   const ma20S = useRef<ISeriesApi<"Line"> | null>(null);
   const bollUS = useRef<ISeriesApi<"Line"> | null>(null);
   const bollLS = useRef<ISeriesApi<"Line"> | null>(null);
-  const predS = useRef<ISeriesApi<"Line"> | null>(null);
   const macdHistS = useRef<ISeriesApi<"Histogram"> | null>(null);
   const macdLS = useRef<ISeriesApi<"Line"> | null>(null);
   const macdSigS = useRef<ISeriesApi<"Line"> | null>(null);
@@ -46,11 +45,6 @@ export default function StockChart({ prices, indicators, predictions }: Props) {
       return { time: ind.trading_date as any, upper: ind.ma20 + 2 * s, lower: ind.ma20 - 2 * s };
     }).filter(Boolean) as { time: any; upper: number; lower: number }[];
   }, [indicators, prices]);
-
-  const { predLine } = useMemo(() => {
-    if (!predictions?.length) return { predLine: [] as LineData[] };
-    return { predLine: predictions.map((p) => ({ time: p.target_date as any, value: p.predicted_price })) };
-  }, [predictions]);
 
   const syncRef = useRef(false);
   const syncedResize = useCallback(() => {
@@ -77,7 +71,6 @@ export default function StockChart({ prices, indicators, predictions }: Props) {
     ma20S.current = mc.addLineSeries({ color: "#8b5cf6", lineWidth: 1 as LineWidth, priceLineVisible: false, lastValueVisible: false, title: "MA20" });
     bollUS.current = mc.addLineSeries({ color: "rgba(37,99,235,0.4)", lineWidth: 1 as LineWidth, priceLineVisible: false, lastValueVisible: false });
     bollLS.current = mc.addLineSeries({ color: "rgba(37,99,235,0.4)", lineWidth: 1 as LineWidth, priceLineVisible: false, lastValueVisible: false });
-    predS.current = mc.addLineSeries({ color: "#2563eb", lineStyle: LineStyle.Dashed, lineWidth: 2 as LineWidth, priceLineVisible: false, title: "预测" });
 
     const macdC = createChart(macdEl.current, {
       layout: { background: { type: ColorType.Solid, color: "#fff" }, textColor: "#94a3b8" },
@@ -115,7 +108,6 @@ export default function StockChart({ prices, indicators, predictions }: Props) {
   useEffect(() => { ma5S.current?.setData(indicators.map((i) => toLine(i.ma5, i.trading_date)).filter((v): v is LineData => v !== null)); }, [indicators]);
   useEffect(() => { ma20S.current?.setData(indicators.map((i) => toLine(i.ma20, i.trading_date)).filter((v): v is LineData => v !== null)); }, [indicators]);
   useEffect(() => { if (!bollUS.current || !bollLS.current) return; bollUS.current.setData(boll.map((b) => ({ time: b.time, value: b.upper }))); bollLS.current.setData(boll.map((b) => ({ time: b.time, value: b.lower }))); }, [boll]);
-  useEffect(() => { if (predLine.length) predS.current?.setData(predLine); else predS.current?.setData([]); }, [predLine]);
   useEffect(() => {
     if (!macdLS.current || !macdSigS.current || !macdHistS.current) return;
     macdLS.current.setData(indicators.map((i) => toLine(i.macd, i.trading_date)).filter((v): v is LineData => v !== null));

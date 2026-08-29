@@ -11,7 +11,7 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export default function ProfileView() {
+export default function ProfileView({ onSelect }: { onSelect?: (symbol: string) => void }) {
   const [tab, setTab] = useState<TabId>("card");
 
   return (
@@ -30,7 +30,7 @@ export default function ProfileView() {
 
       <div className="profile-content">
         {tab === "card" && <ProfileCard />}
-        {tab === "watchlist" && <WatchlistPanel />}
+        {tab === "watchlist" && <WatchlistPanel onSelect={onSelect} />}
         {tab === "trades" && <TradeJournal />}
       </div>
     </div>

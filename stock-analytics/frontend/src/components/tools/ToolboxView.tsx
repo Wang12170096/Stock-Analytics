@@ -3,14 +3,16 @@ import TradeCalendar from "./TradeCalendar";
 import PortfolioCards from "./PortfolioCards";
 import StockNotes from "./StockNotes";
 import CompoundCalc from "./CompoundCalc";
+import FunPredict from "./FunPredict";
 
-type TabId = "calendar" | "portfolio" | "notes" | "calculator";
+type TabId = "calendar" | "portfolio" | "notes" | "calculator" | "funpredict";
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: "calendar", label: "交易日历", icon: "📅" },
   { id: "portfolio", label: "股池行情", icon: "📋" },
   { id: "notes", label: "快速笔记", icon: "📝" },
   { id: "calculator", label: "复利计算", icon: "🧮" },
+  { id: "funpredict", label: "趣味预测", icon: "🎲" },
 ];
 
 export default function ToolboxView() {
@@ -36,6 +38,7 @@ export default function ToolboxView() {
         {tab === "portfolio" && <PortfolioCards />}
         {tab === "notes" && <StockNotes />}
         {tab === "calculator" && <CompoundCalc />}
+        {tab === "funpredict" && <FunPredict />}
       </div>
     </div>
   );

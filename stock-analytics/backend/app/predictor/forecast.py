@@ -15,6 +15,15 @@ logger = logging.getLogger(__name__)
 warnings.filterwarnings("ignore", category=FutureWarning)
 
 
+def _extract_conf_int(conf_int) -> tuple:
+    """Extract (lower, upper) lists from a conf_int result.
+    statsmodels may return a DataFrame or a numpy array depending on version."""
+    if hasattr(conf_int, "iloc"):
+        return conf_int.iloc[:, 0].tolist(), conf_int.iloc[:, 1].tolist()
+    conf = np.asarray(conf_int, dtype=np.float64)
+    return conf[:, 0].tolist(), conf[:, 1].tolist()
+
+
 def _fit_arima_forecast(closes: np.ndarray, days: int) -> Optional[dict]:
     """Fit ARIMA model and forecast. Runs in executor to avoid blocking."""
     try:
@@ -24,26 +33,37 @@ def _fit_arima_forecast(closes: np.ndarray, days: int) -> Optional[dict]:
         fitted = model.fit()
         forecast_result = fitted.get_forecast(steps=days)
         preds = forecast_result.predicted_mean
-        conf_int = forecast_result.conf_int()
+        lower, upper = _extract_conf_int(forecast_result.conf_int())
 
         return {
             "predicted_mean": preds.tolist(),
-            "lower": conf_int.iloc[:, 0].tolist(),
-            "upper": conf_int.iloc[:, 1].tolist(),
+            "lower": lower,
+            "upper": upper,
         }
     except Exception as exc:
         logger.warning("ARIMA failed, falling back to naive forecast: %s", exc)
         # Fallback: simple naive forecast with std-based confidence
-        last_val = closes[-1]
-        std = np.std(closes[-20:]) if len(closes) >= 20 else np.std(closes)
-        preds = [float(last_val)] * days
-        lower = [float(last_val - 1.96 * std * np.sqrt(i + 1)) for i in range(days)]
-        upper = [float(last_val + 1.96 * std * np.sqrt(i + 1)) for i in range(days)]
+        last_val = float(closes[-1])
+        std = float(np.std(closes[-20:])) if len(closes) >= 20 else float(np.std(closes))
+        preds = [last_val] * days
+        lower = [last_val - 1.96 * std * np.sqrt(i + 1) for i in range(days)]
+        upper = [last_val + 1.96 * std * np.sqrt(i + 1) for i in range(days)]
         return {
             "predicted_mean": preds,
             "lower": lower,
             "upper": upper,
         }
+
+
+def _next_trading_days(last_date: date, days: int) -> list:
+    """Return the next `days` unique trading days (Mon-Fri) after last_date."""
+    result = []
+    d = last_date
+    while len(result) < days:
+        d += timedelta(days=1)
+        if d.weekday() < 5:
+            result.append(d)
+    return result
 
 
 async def predict_price(
@@ -78,15 +98,11 @@ async def predict_price(
     await db.execute(
         delete(Prediction).where(Prediction.symbol == symbol)
     )
+    await db.flush()
 
     today = date.today()
     predictions = []
-    for i in range(days):
-        target_date = last_date + timedelta(days=i + 1)
-        # Skip weekends (rough heuristic)
-        while target_date.weekday() >= 5:
-            target_date += timedelta(days=1)
-
+    for i, target_date in enumerate(_next_trading_days(last_date, days)):
         pred = Prediction(
             symbol=symbol,
             target_date=target_date,

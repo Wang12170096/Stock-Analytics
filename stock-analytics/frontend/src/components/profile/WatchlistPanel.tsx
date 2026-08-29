@@ -2,10 +2,15 @@ import { useState, useEffect, useCallback } from "react";
 import * as api from "../../api/socialApi";
 import * as stockApi from "../../api/stockApi";
 import type { WatchlistItem } from "../../api/socialApi";
-import type { PopularStock } from "../../api/stockApi";
+import type { PopularStock, QuoteItem } from "../../api/stockApi";
 
-export default function WatchlistPanel() {
+interface Props {
+  onSelect?: (symbol: string) => void;
+}
+
+export default function WatchlistPanel({ onSelect }: Props) {
   const [items, setItems] = useState<WatchlistItem[]>([]);
+  const [quotes, setQuotes] = useState<Map<string, QuoteItem>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [symbol, setSymbol] = useState("");
@@ -16,6 +21,8 @@ export default function WatchlistPanel() {
     try {
       const data = await api.getWatchlist();
       setItems(data);
+      const q = await stockApi.getBatchQuotes(data.map((i) => i.symbol));
+      setQuotes(new Map(q.map((item) => [item.symbol, item])));
     } catch (e: any) {
       setError(e.message);
     } finally {
@@ -36,6 +43,7 @@ export default function WatchlistPanel() {
       const item = await api.addToWatchlist(symbol.trim());
       setItems((prev) => [item, ...prev]);
       setSymbol("");
+      load();
     } catch (e: any) {
       alert(e.message || "添加失败");
     } finally {
@@ -47,6 +55,7 @@ export default function WatchlistPanel() {
     try {
       const item = await api.addToWatchlist(sym);
       setItems((prev) => [item, ...prev]);
+      load();
     } catch (e: any) {
       alert(e.message || "添加失败");
     }
@@ -56,6 +65,11 @@ export default function WatchlistPanel() {
     try {
       await api.removeFromWatchlist(sym);
       setItems((prev) => prev.filter((i) => i.symbol !== sym));
+      setQuotes((prev) => {
+        const next = new Map(prev);
+        next.delete(sym);
+        return next;
+      });
     } catch (e: any) {
       alert(e.message || "删除失败");
     }
@@ -114,23 +128,47 @@ export default function WatchlistPanel() {
       {error && <div className="error-container"><span>{error}</span></div>}
 
       <div className="watchlist-grid">
-        {items.map((item) => (
-          <div key={item.id} className="watchlist-item">
-            <div className="watchlist-item-info">
-              <span className="watchlist-symbol">{item.symbol}</span>
-              <span className="watchlist-date">
-                {new Date(item.added_at).toLocaleDateString("zh-CN")}
-              </span>
-            </div>
-            <button
-              className="watchlist-remove"
-              onClick={() => handleRemove(item.symbol)}
-              title="移除"
+        {items.map((item) => {
+          const q = quotes.get(item.symbol);
+          const pct = q?.change_pct;
+          return (
+            <div
+              key={item.id}
+              className={"watchlist-item" + (onSelect ? " clickable" : "")}
+              onClick={() => onSelect && onSelect(item.symbol)}
             >
-              ✕
-            </button>
-          </div>
-        ))}
+              <div className="watchlist-item-info">
+                <span className="watchlist-symbol">{item.symbol}</span>
+                <span className="watchlist-date">
+                  {new Date(item.added_at).toLocaleDateString("zh-CN")}
+                </span>
+              </div>
+              {q && (
+                <div className="watchlist-quote">
+                  {q.limit_warn && (
+                    <span className={"watchlist-limit " + (q.change_pct >= 0 ? "up" : "down")}>
+                      {q.limit_warn}
+                    </span>
+                  )}
+                  <span className="watchlist-price">{q.close.toFixed(2)}</span>
+                  <span className={"watchlist-pct " + (pct !== undefined && pct >= 0 ? "up" : "down")}>
+                    {pct !== undefined ? (pct >= 0 ? "+" : "") + pct.toFixed(2) + "%" : "--"}
+                  </span>
+                </div>
+              )}
+              <button
+                className="watchlist-remove"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleRemove(item.symbol);
+                }}
+                title="移除"
+              >
+                ✕
+              </button>
+            </div>
+          );
+        })}
         {items.length === 0 && !error && (
           <div className="empty-state">
             <span style={{ fontSize: 40 }}>⭐</span>

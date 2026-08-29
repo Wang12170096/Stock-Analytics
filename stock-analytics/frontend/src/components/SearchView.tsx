@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import * as api from "../api/stockApi";
+import * as socialApi from "../api/socialApi";
 import type { SearchResult, PopularStock } from "../api/stockApi";
 
 interface Props {
@@ -31,13 +32,30 @@ export default function SearchView({ onSelect }: Props) {
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [popular, setPopular] = useState<PopularStock[]>([]);
+  const [watchlist, setWatchlist] = useState<string[]>([]);
   const debounceRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     api.getPopularStocks().then(setPopular).catch(() => {});
+    socialApi.getWatchlist().then((items) => setWatchlist(items.map((i) => i.symbol))).catch(() => {});
     inputRef.current?.focus();
   }, []);
+
+  const toggleWatch = async (sym: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      if (watchlist.includes(sym)) {
+        await socialApi.removeFromWatchlist(sym);
+        setWatchlist((prev) => prev.filter((s) => s !== sym));
+      } else {
+        await socialApi.addToWatchlist(sym);
+        setWatchlist((prev) => (prev.includes(sym) ? prev : [...prev, sym]));
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "操作失败");
+    }
+  };
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -110,9 +128,18 @@ export default function SearchView({ onSelect }: Props) {
                   <span className="search-result-symbol">{r.symbol}</span>
                   <span className="search-result-name">{r.name}</span>
                 </div>
-                <span className={"search-result-exch " + (r.exchange === "SZSE" ? "sz" : r.exchange === "SSE" ? "sh" : "")}>
-                  {r.exchange === "SZSE" ? "深市" : r.exchange === "SSE" ? "沪市" : r.exchange}
-                </span>
+                <div className="search-result-right">
+                  <span className={"search-result-exch " + (r.exchange === "SZSE" ? "sz" : r.exchange === "SSE" ? "sh" : "")}>
+                    {r.exchange === "SZSE" ? "深市" : r.exchange === "SSE" ? "沪市" : r.exchange}
+                  </span>
+                  <span
+                    className={"search-star" + (watchlist.includes(r.symbol) ? " on" : "")}
+                    onClick={(e) => toggleWatch(r.symbol, e)}
+                    title={watchlist.includes(r.symbol) ? "从自选移除" : "加入自选"}
+                  >
+                    {watchlist.includes(r.symbol) ? "★" : "☆"}
+                  </span>
+                </div>
               </button>
             ))}
           </div>

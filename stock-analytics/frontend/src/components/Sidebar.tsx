@@ -5,7 +5,8 @@ interface Props {
 
 const NAV_ITEMS = [
   { id: "chart", label: "图表分析", icon: "chart" },
-  { id: "search", label: "搜索", icon: "search" },
+  { id: "search", label: "个股搜索", icon: "search" },
+  { id: "market", label: "市场行情", icon: "market" },
   { id: "tools", label: "工具箱", icon: "tools" },
   { id: "forum", label: "论坛", icon: "forum" },
   { id: "profile", label: "个人中心", icon: "profile" },
@@ -37,6 +38,13 @@ function Icon({ name }: { name: string }) {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
+        </svg>
+      );
+    case "market":
+      return (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 3v18h18" />
+          <path d="M7 14l4-4 3 3 5-6" />
         </svg>
       );
     case "tools":
@@ -74,7 +82,7 @@ export default function Sidebar({ activeView, onNavigate }: Props) {
       </nav>
 
       <div className="sidebar-footer">
-        <span className="sidebar-footer-text">数据来源: 东方财富</span>
+        <span className="sidebar-footer-text">数据: 新浪财经 · 东财 · 百度</span>
       </div>
     </aside>
   );
